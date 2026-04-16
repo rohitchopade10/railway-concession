@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiBell,
@@ -9,7 +9,7 @@ import {
   FiFileText,
 } from "react-icons/fi";
 import { IoTrainOutline } from "react-icons/io5";
-import { ref, onValue } from "firebase/database";
+import { ref, onValue, update } from "firebase/database";
 import { db } from "../../firebase";
 import { useAuth } from "../../context/AuthContext";
 import StudentLayout from "../../layouts/StudentLayout";
@@ -19,20 +19,37 @@ function StudentDashboard() {
   const { currentUser } = useAuth();
 
   const [studentData, setStudentData] = useState(null);
+  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!currentUser) return;
 
     const studentRef = ref(db, `students/${currentUser.uid}`);
+    const notificationsRef = ref(db, `studentNotifications/${currentUser.uid}`);
 
-    const unsubscribe = onValue(studentRef, (snapshot) => {
+    const unsubStudent = onValue(studentRef, (snapshot) => {
       const data = snapshot.val();
       setStudentData(data || null);
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    const unsubNotifications = onValue(notificationsRef, (snapshot) => {
+      const data = snapshot.val() || {};
+      const list = Object.keys(data).map((id) => ({
+        id,
+        ...data[id],
+      }));
+
+      setNotifications(
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      );
+    });
+
+    return () => {
+      unsubStudent();
+      unsubNotifications();
+    };
   }, [currentUser]);
 
   const handleLogout = () => {
@@ -57,6 +74,47 @@ function StudentDashboard() {
 
   const routeFrom = studentData?.route?.from || "Not Set";
   const routeTo = studentData?.route?.to || "Not Set";
+
+  const unreadCount = useMemo(() => {
+    return notifications.filter((item) => !item.isRead).length;
+  }, [notifications]);
+
+  const recentNotifications = useMemo(() => {
+    return notifications.slice(0, 2);
+  }, [notifications]);
+
+  const markAllNotificationsRead = async () => {
+    if (!currentUser) return;
+
+    try {
+      const updates = {};
+
+      notifications.forEach((item) => {
+        if (!item.isRead) {
+          updates[`studentNotifications/${currentUser.uid}/${item.id}/isRead`] = true;
+        }
+      });
+
+      if (Object.keys(updates).length > 0) {
+        await update(ref(db), updates);
+      }
+    } catch (error) {
+      console.error("Failed to mark notifications as read:", error);
+      alert("Failed to mark all notifications as read.");
+    }
+  };
+
+  const getNotificationIcon = (type) => {
+    if (type === "approved") {
+      return "bg-[#2fa04f] text-white";
+    }
+
+    if (type === "rejected") {
+      return "bg-[#cf4453] text-white";
+    }
+
+    return "bg-[#d8e6ff] text-[#3a73d9]";
+  };
 
   if (loading) {
     return (
@@ -99,9 +157,11 @@ function StudentDashboard() {
               className="flex items-center gap-2 pb-4 text-[18px] font-medium text-slate-600 hover:text-[#17275f]"
             >
               Notifications
-              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#cf4453] px-2 text-[12px] font-semibold text-white">
-                3
-              </span>
+              {unreadCount > 0 && (
+                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#cf4453] px-2 text-[12px] font-semibold text-white">
+                  {unreadCount}
+                </span>
+              )}
             </button>
           </div>
 
@@ -111,9 +171,11 @@ function StudentDashboard() {
               className="relative text-slate-600 hover:text-[#17275f]"
             >
               <FiBell size={22} />
-              <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#cf4453] text-[11px] font-semibold text-white">
-                3
-              </span>
+              {unreadCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#cf4453] px-1 text-[11px] font-semibold text-white">
+                  {unreadCount}
+                </span>
+              )}
             </button>
 
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dfe5fb] text-[18px] font-semibold text-[#17275f]">
@@ -135,8 +197,14 @@ function StudentDashboard() {
               <h1 className="text-[34px] font-bold tracking-tight text-slate-700 md:text-[52px]">
                 Welcome back, {shortName} 👋
               </h1>
-              <p className={`mt-2 text-[20px] font-semibold ${verified ? "text-[#2d8b3e]" : "text-[#d78311]"}`}>
-                {verified ? "Your profile is verified ✓" : "Your profile verification is pending"}
+              <p
+                className={`mt-2 text-[20px] font-semibold ${
+                  verified ? "text-[#2d8b3e]" : "text-[#d78311]"
+                }`}
+              >
+                {verified
+                  ? "Your profile is verified ✓"
+                  : "Your profile verification is pending"}
               </p>
             </div>
 
@@ -340,52 +408,69 @@ function StudentDashboard() {
               <h2 className="text-[22px] font-bold text-[#161616]">
                 Notifications
               </h2>
+
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-[#cf4453] px-3 py-1 text-[13px] font-semibold text-white">
+                  {unreadCount} New
+                </span>
+              )}
             </div>
 
             <div className="mt-4 flex items-center justify-between">
               <h3 className="text-[18px] font-semibold text-[#161616]">
                 Recent Notifications
               </h3>
-              <button className="text-[18px] font-medium text-[#17275f] hover:underline">
+              <button
+                onClick={markAllNotificationsRead}
+                className="text-[18px] font-medium text-[#17275f] hover:underline"
+              >
                 Mark all read
               </button>
             </div>
 
             <div className="mt-5 space-y-4">
-              <button
-                onClick={() => navigate("/student/notifications")}
-                className="flex w-full items-center justify-between gap-3 rounded-[12px] bg-[#dff1e3] px-4 py-4 text-left"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#2fa04f] text-white">
-                    <FiFileText />
-                  </span>
-                  <div>
-                    <p className="text-[18px] text-[#161616]">
-                      Your dashboard data is loaded from Firebase
-                    </p>
-                    <p className="text-[17px] font-semibold text-[#161616]">
-                      Student profile synced successfully
-                    </p>
-                  </div>
-                </div>
-                <FiArrowRight className="text-slate-600" />
-              </button>
-
-              <button
-                onClick={() => navigate("/student/notifications")}
-                className="flex w-full items-center justify-between gap-3 rounded-[12px] bg-white px-4 py-2 text-left"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="mt-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#d8e6ff] text-[#3a73d9]">
-                    <FiFileText />
-                  </span>
-                  <p className="text-[18px] text-[#161616]">
-                    Profile data fetched using your Firebase UID
+              {recentNotifications.length === 0 ? (
+                <div className="rounded-[12px] bg-white px-4 py-4 text-left">
+                  <p className="text-[18px] text-slate-500">
+                    No notifications available.
                   </p>
                 </div>
-                <FiArrowRight className="text-slate-600" />
-              </button>
+              ) : (
+                recentNotifications.map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() => navigate("/student/notifications")}
+                    className={`flex w-full items-center justify-between gap-3 rounded-[12px] px-4 py-4 text-left ${
+                      item.isRead ? "bg-white" : "bg-[#eef4ff]"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span
+                        className={`mt-1 flex h-9 w-9 items-center justify-center rounded-full ${getNotificationIcon(
+                          item.type
+                        )}`}
+                      >
+                        <FiFileText />
+                      </span>
+                      <div>
+                        <p className="text-[18px] text-[#161616]">
+                          {item.title || "Notification"}
+                        </p>
+                        <p
+                          className={`text-[17px] ${
+                            item.isRead
+                              ? "font-normal text-slate-600"
+                              : "font-semibold text-[#161616]"
+                          }`}
+                        >
+                          {item.message || "No message available."}
+                        </p>
+                      </div>
+                    </div>
+                    <FiArrowRight className="text-slate-600" />
+                  </button>
+                ))
+              )}
             </div>
           </div>
         </div>

@@ -33,56 +33,63 @@ function RegisterPage() {
   };
 
   const handleRegister = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (
-      !formData.rollNumber ||
-      !formData.email ||
-      !formData.password ||
-      !formData.confirmPassword
-    ) {
-      setError("Please fill all fields");
-      return;
-    }
+  if (
+    !formData.rollNumber ||
+    !formData.email ||
+    !formData.password ||
+    !formData.confirmPassword
+  ) {
+    setError("Please fill all fields");
+    return;
+  }
 
-    if (formData.password !== formData.confirmPassword) {
-      setError("Password and Confirm Password do not match");
-      return;
-    }
+  if (formData.password !== formData.confirmPassword) {
+    setError("Password and Confirm Password do not match");
+    return;
+  }
 
-    if (!formData.agree) {
-      setError("Please accept terms and conditions");
-      return;
-    }
+  if (!formData.agree) {
+    setError("Please accept terms and conditions");
+    return;
+  }
 
-    try {
-      setLoading(true);
-      setError("");
+  try {
+    setLoading(true);
+    setError("");
 
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        formData.email,
-        formData.password
-      );
+    const userCredential = await createUserWithEmailAndPassword(
+      auth,
+      formData.email,
+      formData.password
+    );
 
-      const user = userCredential.user;
+    const user = userCredential.user;
 
-      await set(ref(db, `users/${user.uid}`), {
-        uid: user.uid,
-        rollNumber: formData.rollNumber,
-        email: formData.email,
-        role: "student",
-        createdAt: new Date().toISOString(),
-      });
+    await set(ref(db, `students/${user.uid}`), {
+      uid: user.uid,
+      rollNumber: formData.rollNumber,
+      email: formData.email,
+      role: "student",
+      createdAt: new Date().toISOString(),
+      profileVerified: false,
+      fullName: "",
+      department: "",
+      year: "",
+      phone: "",
+      routeFrom: "",
+      routeTo: "",
+    });
 
-      navigate("/student/dashboard");
-    } catch (error) {
-      setError(error.message);
-      console.log(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+    navigate("/student/dashboard");
+  } catch (error) {
+    setError(error.message);
+    console.log(error.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="railpass-auth-page">

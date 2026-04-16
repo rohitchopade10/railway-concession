@@ -6,7 +6,6 @@ function AdminLayout({
   active = "dashboard",
   verificationCount = 15,
   passCount = 42,
-  adminName = "Priya Desai",
 }) {
   const navigate = useNavigate();
 
@@ -29,6 +28,8 @@ function AdminLayout({
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.08)]">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between px-6 xl:px-10">
           <div className="flex items-center gap-8 xl:gap-14">
+
+            
             <button
               onClick={() => navigate("/admin/dashboard")}
               className="flex items-center gap-3 py-4"
@@ -85,25 +86,19 @@ function AdminLayout({
                   <span className="absolute bottom-0 left-0 h-[3px] w-full rounded-full bg-[#17888c]" />
                 )}
               </button>
-
-              <button className={navItemClass("reports")}>
-                Reports
-                {active === "reports" && (
-                  <span className="absolute bottom-0 left-0 h-[3px] w-full rounded-full bg-[#17888c]" />
-                )}
-              </button>
+              <button
+  onClick={() => navigate("/admin/notifications")}
+  className={navItemClass("notifications")}
+>
+  Notifications
+  {active === "notifications" && (
+    <span className="absolute bottom-0 left-0 h-[3px] w-full rounded-full bg-[#17888c]" />
+  )}
+</button>
             </nav>
           </div>
 
           <div className="flex items-center gap-3 sm:gap-4">
-            <button className="hidden text-[17px] font-medium text-[#111827] md:block">
-              {adminName}
-            </button>
-
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dbe2ea] text-[17px] font-medium text-slate-700">
-              PD
-            </div>
-
             <button
               onClick={() => navigate("/admin/login")}
               className="rounded-lg p-2 text-slate-700 transition hover:bg-slate-100"

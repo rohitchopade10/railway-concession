@@ -96,31 +96,48 @@ function ApplyPassPage() {
     try {
       setSubmitting(true);
 
-      const applicationsRef = ref(db, `applications/${currentUser.uid}`);
-      const newApplicationRef = push(applicationsRef);
+      const applicationRef = push(ref(db, `applications/${currentUser.uid}`));
 
-      await set(newApplicationRef, {
-        passType,
-        passLabel: passConfig.label,
-        durationDays: passConfig.days,
-        cost: passConfig.cost,
-        startDate,
-        endDate: formatDateForInput(endDate),
-        classType: "II Class",
-        routeFrom: summary.routeFrom,
-        routeTo: summary.routeTo,
+      const applicationData = {
+        studentUid: currentUser.uid,
         studentName: summary.name,
         rollNumber: summary.rollNumber,
         department: summary.department,
         academicYear: summary.academicYear,
+        routeFrom: summary.routeFrom,
+        routeTo: summary.routeTo,
+        passType,
+        passLabel: passConfig.label,
+        classType: summary.classType,
+        durationDays: passConfig.days,
+        cost: passConfig.cost,
+        startDate,
+        endDate: formatDateForInput(endDate),
         status: "pending",
+        printStatus: "",
+        printed: false,
         createdAt: Date.now(),
+        email: currentUser.email || "",
+      };
+
+      await set(applicationRef, applicationData);
+
+      const notificationRef = push(ref(db, "adminNotifications"));
+
+      await set(notificationRef, {
+        title: "New Pass Application",
+        message: `${summary.name} (${summary.rollNumber}) submitted a ${passConfig.label} railway pass application.`,
+        studentUid: currentUser.uid,
+        applicationId: applicationRef.key,
+        createdAt: Date.now(),
+        isRead: false,
+        type: "new_application",
       });
 
       alert("Application submitted successfully");
     } catch (error) {
-      console.error("Error submitting application:", error);
-      alert("Failed to submit application");
+      console.error("Application submit failed:", error);
+      alert(`Failed to submit application: ${error.message}`);
     } finally {
       setSubmitting(false);
     }

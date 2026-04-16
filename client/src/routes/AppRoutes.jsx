@@ -21,6 +21,8 @@ import AdminNotificationsPage from "../pages/admin/AdminNotificationsPage";
 import AdminVerificationsPage from "../pages/admin/AdminVerificationsPage";
 import AdminVerificationDetailPage from "../pages/admin/AdminVerificationDetailPage";
 
+import PassPrintPage from "../pages/admin/PassPrintPage";
+
 import ProtectedRoute from "./ProtectedRoute";
 
 function AppRoutes() {
@@ -29,6 +31,7 @@ function AppRoutes() {
       <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
 
       <Route
         path="/student/dashboard"
@@ -90,6 +93,11 @@ function AppRoutes() {
       <Route path="/admin/pass-generation" element={<PassGenerationPage />} />
       <Route path="/admin/students" element={<AllStudentsPage />} />
       <Route path="/admin/student/:id" element={<StudentDetailPage />} />
+
+      <Route path="/admin/verifications" element={<AdminVerificationsPage />} />
+<Route path="/admin/verifications/:uid/:applicationId" element={<AdminVerificationDetailPage />} />
+<Route path="/admin/pass-generation" element={<PassGenerationPage />} />
+<Route path="/admin/pass-print/:uid/:applicationId" element={<PassPrintPage />} />
     </Routes>
   );
 }

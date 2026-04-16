@@ -5,7 +5,7 @@ const createApplication = async (req, res) => {
       message: "Application created successfully",
       data: req.body,
     });
-  } catch (error) {
+  } catch (error) { 
     res.status(500).json({ success: false, message: error.message });
   }
 };
