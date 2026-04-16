@@ -34,6 +34,7 @@ function ApplyPassPage() {
 
   const today = new Date();
   const [passType, setPassType] = useState("monthly");
+  const [classType, setClassType] = useState("Second Class");
   const [startDate, setStartDate] = useState(formatDateForInput(today));
   const [confirmed, setConfirmed] = useState(true);
 
@@ -68,7 +69,6 @@ function ApplyPassPage() {
     academicYear: studentData?.profile?.academicYear || "",
     routeFrom: studentData?.route?.from || "Not Set",
     routeTo: studentData?.route?.to || "Not Set",
-    classType: "II Class",
     verified: studentData?.profile?.verified || false,
   };
 
@@ -108,7 +108,7 @@ function ApplyPassPage() {
         routeTo: summary.routeTo,
         passType,
         passLabel: passConfig.label,
-        classType: summary.classType,
+        classType,
         durationDays: passConfig.days,
         cost: passConfig.cost,
         startDate,
@@ -192,11 +192,6 @@ function ApplyPassPage() {
                   Why is this locked? →
                 </button>
               </div>
-
-              <span className="text-slate-500">Class</span>
-              <span className="text-slate-800">
-                II Class (as per railway rules for students)
-              </span>
             </div>
           </div>
 
@@ -219,7 +214,6 @@ function ApplyPassPage() {
                   />
                   <div>
                     <p className="text-[18px] text-[#161616]">Monthly (30 days)</p>
-                    <p className="text-[15px] text-slate-500">Approx. ₹ 280</p>
                   </div>
                 </label>
 
@@ -233,7 +227,38 @@ function ApplyPassPage() {
                   />
                   <div>
                     <p className="text-[18px] text-[#161616]">Quarterly (90 days)</p>
-                    <p className="text-[15px] text-slate-500">Approx. ₹ 750</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-[18px] font-medium text-[#161616]">Class</p>
+
+              <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-start md:gap-8">
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="radio"
+                    name="classType"
+                    checked={classType === "First Class"}
+                    onChange={() => setClassType("First Class")}
+                    className="mt-1 h-5 w-5 accent-[#17275f]"
+                  />
+                  <div>
+                    <p className="text-[18px] text-[#161616]">First Class</p>
+                  </div>
+                </label>
+
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="radio"
+                    name="classType"
+                    checked={classType === "Second Class"}
+                    onChange={() => setClassType("Second Class")}
+                    className="mt-1 h-5 w-5 accent-[#17275f]"
+                  />
+                  <div>
+                    <p className="text-[18px] text-[#161616]">Second Class</p>
                   </div>
                 </label>
               </div>
@@ -328,7 +353,7 @@ function ApplyPassPage() {
 
               <div className="flex items-center justify-between gap-4">
                 <span className="text-[#161616]">Class</span>
-                <span className="text-[#161616]">II Class</span>
+                <span className="text-[#161616]">{classType}</span>
               </div>
 
               <div className="flex items-center justify-between gap-4">
@@ -347,20 +372,6 @@ function ApplyPassPage() {
               </div>
             </div>
 
-            <div className="mt-7 border-t border-slate-200 pt-5">
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-[18px] font-semibold text-[#161616]">
-                  Total Pass Cost
-                </span>
-                <span className="text-[22px] font-bold text-[#17275f]">
-                  ₹ {passConfig.cost}
-                </span>
-              </div>
-
-              <p className="mt-3 text-[15px] italic text-slate-500">
-                Payment is made at the railway counter when collecting the pass.
-              </p>
-            </div>
           </div>
         </div>
       </div>

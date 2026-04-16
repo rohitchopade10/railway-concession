@@ -129,68 +129,6 @@ function StudentDashboard() {
   return (
     <StudentLayout>
       <div className="mx-auto max-w-[980px]">
-        <div className="mb-6 hidden items-center justify-between border-b border-slate-200 pb-4 lg:flex">
-          <div className="flex items-center gap-10">
-            <button
-              onClick={() => navigate("/student/dashboard")}
-              className="border-b-[3px] border-[#17275f] pb-4 text-[18px] font-semibold text-[#17275f]"
-            >
-              Dashboard
-            </button>
-
-            <button
-              onClick={() => navigate("/student/apply-pass")}
-              className="pb-4 text-[18px] font-medium text-slate-600 hover:text-[#17275f]"
-            >
-              My Applications
-            </button>
-
-            <button
-              onClick={() => navigate("/student/profile")}
-              className="pb-4 text-[18px] font-medium text-slate-600 hover:text-[#17275f]"
-            >
-              Profile
-            </button>
-
-            <button
-              onClick={() => navigate("/student/notifications")}
-              className="flex items-center gap-2 pb-4 text-[18px] font-medium text-slate-600 hover:text-[#17275f]"
-            >
-              Notifications
-              {unreadCount > 0 && (
-                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#cf4453] px-2 text-[12px] font-semibold text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-5">
-            <button
-              onClick={() => navigate("/student/notifications")}
-              className="relative text-slate-600 hover:text-[#17275f]"
-            >
-              <FiBell size={22} />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#cf4453] px-1 text-[11px] font-semibold text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#dfe5fb] text-[18px] font-semibold text-[#17275f]">
-              {initials}
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="text-[18px] text-slate-500 hover:text-[#17275f]"
-            >
-              ˅
-            </button>
-          </div>
-        </div>
-
         <div className="rounded-[18px] border border-slate-200 bg-[radial-gradient(circle_at_top,_#f9fbfd_0%,_#eef2f5_100%)] p-6 shadow-[0_4px_16px_rgba(15,23,42,0.06)]">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div>
