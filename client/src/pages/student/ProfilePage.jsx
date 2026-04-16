@@ -3,12 +3,14 @@ import {
   FiLock,
   FiArrowRight,
   FiFile,
-  FiCheckCircle,
   FiAlertCircle,
   FiRepeat,
   FiMaximize,
   FiCalendar,
   FiMapPin,
+  FiUpload,
+  FiTrash2,
+  FiCheckCircle,
 } from "react-icons/fi";
 import { HiOutlineSwitchHorizontal } from "react-icons/hi";
 import { ref, onValue, update } from "firebase/database";
@@ -22,6 +24,8 @@ function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("info");
+  const [uploadingDoc, setUploadingDoc] = useState("");
 
   const [profileData, setProfileData] = useState({
     fullName: "",
@@ -36,12 +40,19 @@ function ProfilePage() {
     admissionBatch: "",
     institutionalEmail: "",
     verified: false,
+    verificationStatus: "pending",
   });
 
   const [routeData, setRouteData] = useState({
     from: "",
     to: "",
     locked: false,
+  });
+
+  const [documents, setDocuments] = useState({
+    collegeId: null,
+    aadharCard: null,
+    feeReceipt: null,
   });
 
   const tabs = [
@@ -82,11 +93,24 @@ function ProfilePage() {
         });
       }
 
+      if (data?.documents) {
+        setDocuments({
+          collegeId: data.documents.collegeId || null,
+          aadharCard: data.documents.aadharCard || null,
+          feeReceipt: data.documents.feeReceipt || null,
+        });
+      }
+
       setLoading(false);
     });
 
     return () => unsubscribe();
   }, [currentUser]);
+
+  const showMessage = (text, type = "info") => {
+    setMessage(text);
+    setMessageType(type);
+  };
 
   const handleProfileChange = (e) => {
     const { name, value } = e.target;
@@ -101,7 +125,7 @@ function ProfilePage() {
 
     try {
       setSaving(true);
-      setMessage("");
+      showMessage("");
 
       await update(ref(db, `students/${currentUser.uid}`), {
         profile: {
@@ -112,10 +136,10 @@ function ProfilePage() {
         },
       });
 
-      setMessage("Profile saved successfully.");
+      showMessage("Profile saved successfully.", "success");
     } catch (error) {
       console.error("Error saving profile:", error);
-      setMessage("Failed to save profile.");
+      showMessage("Failed to save profile.", "error");
     } finally {
       setSaving(false);
     }
@@ -125,13 +149,13 @@ function ProfilePage() {
     if (!currentUser) return;
 
     if (!routeData.from.trim() || !routeData.to.trim()) {
-      setMessage("Please enter source and destination station.");
+      showMessage("Please enter source and destination station.", "error");
       return;
     }
 
     try {
       setSaving(true);
-      setMessage("");
+      showMessage("");
 
       await update(ref(db, `students/${currentUser.uid}`), {
         route: {
@@ -147,13 +171,287 @@ function ProfilePage() {
         locked: true,
       }));
 
-      setMessage("Route saved successfully.");
+      showMessage("Route saved successfully.", "success");
     } catch (error) {
       console.error("Error saving route:", error);
-      setMessage("Failed to save route.");
+      showMessage("Failed to save route.", "error");
     } finally {
       setSaving(false);
     }
+  };
+
+  const validateDocument = (file) => {
+    const allowedTypes = [
+      "image/png",
+      "image/jpeg",
+      "image/jpg",
+      "application/pdf",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      return "Only PNG, JPG, JPEG, or PDF files are allowed.";
+    }
+
+    // For demo with Realtime DB base64, keep raw file manageable
+    if (file.type === "application/pdf" && file.size > 500 * 1024) {
+      return "PDF must be smaller than 500 KB.";
+    }
+
+    if (file.type !== "application/pdf" && file.size > 5 * 1024 * 1024) {
+      return "Image is too large. Please select a smaller image.";
+    }
+
+    return "";
+  };
+
+  const fileToDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (error) => reject(error);
+    });
+
+  const compressImageToDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const img = new Image();
+
+        img.onload = () => {
+          const maxWidth = 1000;
+          const maxHeight = 1000;
+
+          let { width, height } = img;
+
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+
+          if (height > maxHeight) {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressed = canvas.toDataURL("image/jpeg", 0.7);
+          resolve(compressed);
+        };
+
+        img.onerror = (error) => reject(error);
+        img.src = reader.result;
+      };
+
+      reader.onerror = (error) => reject(error);
+      reader.readAsDataURL(file);
+    });
+
+  const approxBytesFromDataUrl = (dataUrl) => {
+    const commaIndex = dataUrl.indexOf(",");
+    const base64 = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
+    return Math.ceil((base64.length * 3) / 4);
+  };
+
+  const handleDocumentUpload = async (docKey, file) => {
+    if (!currentUser || !file) return;
+
+    const validationError = validateDocument(file);
+    if (validationError) {
+      showMessage(validationError, "error");
+      alert(validationError);
+      return;
+    }
+
+    try {
+      setUploadingDoc(docKey);
+      showMessage("");
+
+      let dataUrl = "";
+
+      if (file.type === "application/pdf") {
+        dataUrl = await fileToDataUrl(file);
+      } else {
+        dataUrl = await compressImageToDataUrl(file);
+      }
+
+      const approxSize = approxBytesFromDataUrl(dataUrl);
+
+      if (approxSize > 900 * 1024) {
+        const errorText =
+          "Compressed file is still too large for free demo upload. Please choose a smaller image or PDF.";
+        showMessage(errorText, "error");
+        alert(errorText);
+        return;
+      }
+
+      await update(ref(db, `students/${currentUser.uid}/documents`), {
+        [docKey]: {
+          name: file.name,
+          type: file.type,
+          originalSize: file.size,
+          storedApproxSize: approxSize,
+          dataUrl,
+          status: "pending",
+          adminComment: "",
+          uploadedAt: Date.now(),
+        },
+      });
+
+      showMessage(`${file.name} uploaded and saved successfully.`, "success");
+      alert("Document uploaded successfully.");
+    } catch (error) {
+      console.error("Upload failed:", error);
+      showMessage("Failed to upload document.", "error");
+      alert("Failed to upload document.");
+    } finally {
+      setUploadingDoc("");
+    }
+  };
+
+  const handleDeleteDocument = async (docKey) => {
+    if (!currentUser) return;
+
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this document?"
+    );
+    if (!confirmDelete) return;
+
+    try {
+      setUploadingDoc(docKey);
+      showMessage("");
+
+      await update(ref(db, `students/${currentUser.uid}/documents`), {
+        [docKey]: null,
+      });
+
+      showMessage("Document deleted successfully.", "success");
+    } catch (error) {
+      console.error("Delete failed:", error);
+      showMessage("Failed to delete document.", "error");
+    } finally {
+      setUploadingDoc("");
+    }
+  };
+
+  const messageClass =
+    messageType === "success"
+      ? "border-green-200 bg-green-50 text-green-700"
+      : messageType === "error"
+      ? "border-red-200 bg-red-50 text-red-700"
+      : "border-slate-200 bg-slate-50 text-slate-700";
+
+  const renderDocumentCard = (docKey, title) => {
+    const doc = documents[docKey];
+    const isBusy = uploadingDoc === docKey;
+
+    const statusClass =
+      doc?.status === "approved"
+        ? "bg-green-100 text-green-700"
+        : doc?.status === "rejected"
+        ? "bg-red-100 text-red-700"
+        : "bg-yellow-100 text-yellow-700";
+
+    const isPdf = doc?.type === "application/pdf";
+
+    return (
+      <div
+        key={docKey}
+        className="border border-slate-200 rounded-2xl p-5 flex flex-col items-center hover:border-[#17275f]/30 transition group"
+      >
+        <div className="w-full h-36 bg-slate-50 border border-dashed border-slate-200 rounded-xl mb-4 flex items-center justify-center overflow-hidden group-hover:bg-[#eef3ff] transition">
+          {doc?.dataUrl && !isPdf ? (
+            <img
+              src={doc.dataUrl}
+              alt={title}
+              className="h-full w-full object-cover rounded-xl"
+            />
+          ) : (
+            <FiFile
+              size={48}
+              className="text-slate-300 group-hover:text-[#17275f]/50"
+            />
+          )}
+        </div>
+
+        <h4 className="font-bold text-slate-800 text-sm text-center">{title}</h4>
+
+        <span
+          className={`text-[11px] px-3 py-1 rounded-full font-bold my-3 ${statusClass}`}
+        >
+          {doc?.status ? doc.status.toUpperCase() : "NOT UPLOADED"}
+        </span>
+
+        {doc?.name && (
+          <p className="text-xs text-slate-500 text-center break-all mb-2">
+            {doc.name}
+          </p>
+        )}
+
+        {doc?.adminComment && (
+          <p className="text-xs text-red-600 text-center mb-3">
+            Reason: {doc.adminComment}
+          </p>
+        )}
+
+        {doc ? (
+          <div className="flex gap-2 w-full pt-2">
+            <a
+              href={doc.dataUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 text-[11px] font-bold py-2 bg-slate-100 rounded-lg flex items-center justify-center gap-1 hover:bg-slate-200 transition"
+            >
+              <FiMaximize /> View
+            </a>
+
+            <label className="flex-1 cursor-pointer text-[11px] font-bold py-2 bg-slate-100 rounded-lg flex items-center justify-center gap-1 hover:bg-slate-200 transition">
+              <FiRepeat /> Replace
+              <input
+                type="file"
+                accept=".png,.jpg,.jpeg,.pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const selectedFile = e.target.files?.[0] || null;
+                  handleDocumentUpload(docKey, selectedFile);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+
+            <button
+              onClick={() => handleDeleteDocument(docKey)}
+              disabled={isBusy}
+              className="px-3 text-[11px] font-bold py-2 bg-red-50 text-red-600 rounded-lg flex items-center justify-center gap-1 hover:bg-red-100 transition disabled:opacity-60"
+            >
+              <FiTrash2 />
+            </button>
+          </div>
+        ) : (
+          <label className="mt-2 w-full cursor-pointer bg-[#17275f] text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-[#1e327a] transition flex items-center justify-center gap-2">
+            <FiUpload />
+            {isBusy ? "Uploading..." : "Upload File"}
+            <input
+              type="file"
+              accept=".png,.jpg,.jpeg,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const selectedFile = e.target.files?.[0] || null;
+                handleDocumentUpload(docKey, selectedFile);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        )}
+      </div>
+    );
   };
 
   if (loading) {
@@ -176,7 +474,7 @@ function ProfilePage() {
       </div>
 
       {message && (
-        <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
+        <div className={`mb-6 rounded-xl border px-4 py-3 text-sm font-medium ${messageClass}`}>
           {message}
         </div>
       )}
@@ -421,33 +719,17 @@ function ProfilePage() {
           )}
 
           {activeTab === "Uploaded Documents" && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                { name: "College ID Card", status: "Pending" },
-                { name: "Aadhar Card Front/Back", status: "Pending" },
-                { name: "Previous Fee Receipt", status: "Pending" },
-              ].map((doc, i) => (
-                <div
-                  key={i}
-                  className="border border-slate-200 rounded-2xl p-5 flex flex-col items-center hover:border-[#17275f]/30 transition group"
-                >
-                  <div className="w-full h-36 bg-slate-50 border border-dashed border-slate-200 rounded-xl mb-4 flex items-center justify-center group-hover:bg-[#eef3ff] transition">
-                    <FiFile size={48} className="text-slate-300 group-hover:text-[#17275f]/50" />
-                  </div>
-                  <h4 className="font-bold text-slate-800 text-sm">{doc.name}</h4>
-                  <span className="text-[11px] px-3 py-1 rounded-full font-bold my-3 text-yellow-700 bg-yellow-100">
-                    {doc.status}
-                  </span>
-                  <div className="flex gap-2 w-full pt-2">
-                    <button className="flex-1 text-[11px] font-bold py-2 bg-slate-100 rounded-lg flex items-center justify-center gap-1 hover:bg-slate-200 transition">
-                      <FiMaximize /> View
-                    </button>
-                    <button className="flex-1 text-[11px] font-bold py-2 bg-slate-100 rounded-lg flex items-center justify-center gap-1 hover:bg-slate-200 transition">
-                      <FiRepeat /> Replace
-                    </button>
-                  </div>
-                </div>
-              ))}
+            <div>
+              <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-medium text-[#17275f]">
+                Documents are saved automatically after you select a file.
+                After successful upload, View / Replace / Delete buttons will appear.
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {renderDocumentCard("collegeId", "College ID Card")}
+                {renderDocumentCard("aadharCard", "Aadhar Card / Government ID")}
+                {renderDocumentCard("feeReceipt", "Previous Pass")}
+              </div>
             </div>
           )}
 
