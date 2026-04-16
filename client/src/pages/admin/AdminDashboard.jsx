@@ -103,14 +103,8 @@ function AdminDashboard() {
       active="dashboard"
       verificationCount={pendingCount}
       passCount={passCount}
-      adminName="Priya Desai"
     >
-      <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <h2 className="text-[34px] font-bold tracking-tight text-[#3c4652] md:text-[42px] xl:text-[56px]">
-          Admin Dashboard
-        </h2>
-
-        <div className="flex items-center gap-3 text-[16px] text-slate-500 md:text-[18px]">
+      <div className="mb-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-end">
           <span>
             Last refreshed:{" "}
             {new Date().toLocaleTimeString([], {
@@ -121,7 +115,7 @@ function AdminDashboard() {
           <button className="flex items-center gap-2 font-semibold text-[#17888c] hover:text-[#116b6e]">
             Refresh <FiRefreshCw />
           </button>
-        </div>
+        
       </div>
 
       <div className="grid gap-6 xl:grid-cols-4">
@@ -156,7 +150,7 @@ function AdminDashboard() {
               Passes Ready for Printing
             </h3>
             <p className="mt-2 text-[16px] font-semibold text-[#d69d11]">
-              → Print Now
+               Print Now →
             </p>
           </div>
         </button>
@@ -189,41 +183,13 @@ function AdminDashboard() {
               {studentsCount}
             </div>
             <h3 className="mt-3 text-[18px] font-semibold text-[#161616] md:text-[20px]">
-              Total Registered Students
+              Total Students
             </h3>
             <p className="mt-2 text-[16px] font-semibold text-[#7a8592]">
               View Students →
             </p>
           </div>
         </button>
-      </div>
-
-      <div className="mt-6 rounded-[18px] bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.09)] md:p-5">
-        <div className="grid gap-4 md:grid-cols-3">
-          <button
-            onClick={() => navigate("/admin/verifications")}
-            className="flex items-center justify-center gap-3 rounded-[12px] bg-[#17888c] px-5 py-4 text-[18px] font-semibold text-white hover:bg-[#116b6e]"
-          >
-            <FiClipboard size={22} />
-            View Verification Queue
-          </button>
-
-          <button
-            onClick={() => alert("Open notifications page later")}
-            className="flex items-center justify-center gap-3 rounded-[12px] bg-[#17275f] px-5 py-4 text-[18px] font-semibold text-white hover:bg-[#101d48]"
-          >
-            <FiBell size={22} />
-            View Notifications
-          </button>
-
-          <button
-            onClick={() => navigate("/admin/students")}
-            className="flex items-center justify-center gap-3 rounded-[12px] border-2 border-[#17888c] bg-white px-5 py-4 text-[18px] font-semibold text-[#17888c] hover:bg-[#eef9f8]"
-          >
-            <HiOutlineUserGroup size={23} />
-            View All Students
-          </button>
-        </div>
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr]">

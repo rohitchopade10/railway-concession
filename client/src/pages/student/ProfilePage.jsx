@@ -16,6 +16,7 @@ import { HiOutlineSwitchHorizontal } from "react-icons/hi";
 import { ref, onValue, update } from "firebase/database";
 import { db } from "../../firebase";
 import { useAuth } from "../../context/AuthContext";
+import StudentLayout from "../../layouts/StudentLayout";
 
 function ProfilePage() {
   const { currentUser } = useAuth();
@@ -463,6 +464,7 @@ function ProfilePage() {
   }
 
   return (
+    <StudentLayout>
     <div className="w-full">
       <div className="mb-8">
         <h1 className="text-3xl font-black text-[#17275f] tracking-tight">
@@ -826,6 +828,7 @@ function ProfilePage() {
         </div>
       </div>
     </div>
+    </StudentLayout>
   );
 }
 
